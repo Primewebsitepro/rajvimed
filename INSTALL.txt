@@ -1,0 +1,44 @@
+RAJVI MED PORTAL - HOW TO PUT IT ON THE SERVER (MilesWeb / cPanel)
+===================================================================
+
+1. cPanel > MySQL Databases:
+   - Create a database and a user, and give the user "All privileges" on the database.
+   - Enter DB_NAME, DB_USER and DB_PASS in config.php.
+
+2. cPanel > Email Accounts: create a mailbox (for example noreply@rajvimed.co.in).
+   Enter SMTP_USER, SMTP_PASS, SMTP_FROM and NOTIFY_TO in config.php.
+   (Never share the mail password in chat or in a zip file.)
+
+3. cPanel > Select PHP Version: choose 8.1 or newer.
+   Keep these extensions on: pdo_mysql, fileinfo, mbstring.
+
+4. File Manager: if public_html already has WordPress, create a folder (for example "portal")
+   or a subdomain, and upload all files there, including the hidden .htaccess.
+   Do NOT upload bulk-download.zip, the stock PDF, import-data/, the .jfif image or "New Text Document.txt".
+
+5. Open  https://rajvimed.co.in/portal/install.php
+   Choose the staff password (12+ characters with capital, small, number and symbol).
+   Staff log in with this password only (no username). Then DELETE install.php from the server.
+
+6. Staff login:  https://rajvimed.co.in/portal/staff.php  (or the "Staff Login" button on the homepage).
+
+7. cPanel > SSL/TLS Status > Run AutoSSL (to turn on https).
+
+8. Test: fill the homepage form, attach an image and submit. The submission should show up
+   in the staff panel (Notifications) and an email should arrive at NOTIFY_TO (check Spam the first time).
+
+LOADING THE REAL STOCK (first time)
+   The file import-data/stock-all-firms-2026-12-19.csv holds all 18,957 products of the 5 firms
+   (MD, MM, MC, MP, MH), taken from meghavi.co.in / the stock PDF.
+   Do NOT upload the import-data folder to the server (the stock would be downloadable).
+   Instead keep it on your computer: Staff > Upload Stock > choose this CSV > check the preview > Publish.
+   The file has a Firm column, so all 5 firms are loaded in one go.
+
+DAILY STOCK UPDATE
+   Staff > Upload Stock > pick the firm > choose that firm's .xlsx/.xls/.csv file from your billing software > check the preview > Publish.
+   Only that firm's stock is replaced; the other firms keep theirs.
+   If you make a mistake: Dashboard > "Undo last upload".
+   Customers search the stock from the big search bar on the homepage.
+
+BACKUP
+   Export the database regularly (cPanel > phpMyAdmin > Export) and back up the uploads/ folder.

@@ -1,0 +1,21 @@
+# Secrets / private client files: never commit
+bulk-download.zip
+*.zip
+config.local.php
+install.lock
+
+# Client data and working notes
+stock-*.pdf
+import-data/*.csv
+44b782b3-*.jfif
+New Text Document.txt
+
+# Runtime data (keep only the protecting .htaccess files)
+uploads/*
+!uploads/.htaccess
+data/*
+!data/.htaccess
+
+# Exported customer requests (phone numbers): never commit
+requests.csv
+*.csv

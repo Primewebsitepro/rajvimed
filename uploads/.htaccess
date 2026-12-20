@@ -1,0 +1,9 @@
+# Images sirf staff.php ke through dikhengi; direct link band
+Options -Indexes -ExecCGI
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>
