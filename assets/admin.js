@@ -329,7 +329,7 @@
     return m;
   }
   function num(v) { if (typeof v === 'number') return v; var s = String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''); return s === '' || s === '-' ? NaN : parseFloat(s); }
-  function firmCode(v) {          // accepts a code (MM) or a firm name (Meghavi Medical)
+  function firmCode(v) {          // accepts a code (MM) or a firm name (Rajvimed Medical)
     v = String(v == null ? '' : v).trim(); if (!v) return '';
     var u = v.toUpperCase();
     for (var i = 0; i < FIRMS.length; i++) if (FIRMS[i].code === u || FIRMS[i].name.toUpperCase() === u) return FIRMS[i].code;
