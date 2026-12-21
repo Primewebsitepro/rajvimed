@@ -51,7 +51,7 @@ function schema_sql(): array {
         "CREATE TABLE IF NOT EXISTS users (id $id, username VARCHAR(30) NOT NULL UNIQUE, pass_hash VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL)$t",
         "CREATE TABLE IF NOT EXISTS products (id $id,
             product_name VARCHAR(150) NOT NULL, company VARCHAR(150) NOT NULL, agency VARCHAR(150) NOT NULL,
-            scheme VARCHAR(255) NOT NULL DEFAULT '', drug VARCHAR(255) NOT NULL, doctor_name VARCHAR(150) NOT NULL DEFAULT '',
+            scheme VARCHAR(255) NOT NULL DEFAULT '', drug VARCHAR(255) NOT NULL DEFAULT '', doctor_name VARCHAR(150) NOT NULL DEFAULT '',
             mr_name VARCHAR(100) NOT NULL, mr_number VARCHAR(20) NOT NULL,
             image_path VARCHAR(100) NULL, image_orig_name VARCHAR(150) NULL,
             stock_qty INT NOT NULL DEFAULT 0, status VARCHAR(10) NOT NULL DEFAULT 'new',

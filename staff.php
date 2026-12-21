@@ -9,7 +9,7 @@ $a = (string)($_GET['a'] ?? ($_POST['a'] ?? ''));
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $loginErr = '';
 
-const SUB_FIELDS = ['product_name', 'company', 'agency', 'scheme', 'drug', 'doctor_name', 'mr_name', 'mr_number', 'image_orig_name'];
+const SUB_FIELDS = ['product_name', 'company', 'agency', 'scheme', 'doctor_name', 'mr_name', 'mr_number', 'image_orig_name'];
 
 // ================= LOGIN / LOGOUT =================
 if ($isPost && $a === 'login') {
@@ -51,9 +51,9 @@ $in = staff_logged_in();
 function sub_row(array $r): array {
     return [
         'id' => (int)$r['id'], 'product_name' => $r['product_name'], 'company' => $r['company'], 'agency' => $r['agency'],
-        'scheme' => $r['scheme'], 'drug' => $r['drug'], 'doctor_name' => $r['doctor_name'], 'mr_name' => $r['mr_name'],
+        'scheme' => $r['scheme'], 'doctor_name' => $r['doctor_name'], 'mr_name' => $r['mr_name'],
         'mr_number' => $r['mr_number'], 'image' => $r['image_path'] ? 'staff.php?a=img&id=' . (int)$r['id'] : null,
-        'image_name' => $r['image_orig_name'], 'stock' => (int)$r['stock_qty'], 'status' => $r['status'],
+        'image_name' => $r['image_orig_name'], 'stock' => (int)$r['stock_qty'], 'status' => $r['status'] === 'done' ? 'ordered' : $r['status'],
         'is_new' => $r['created_at'] > now(-86400 * NEW_PRODUCT_DAYS), 'date' => nice_date($r['created_at']),
     ];
 }
@@ -83,22 +83,13 @@ function api(string $a, bool $post): void {
     switch ($a) {
     case 'dash':
         $need(false);
-        $latest = $pdo->query('SELECT * FROM products ORDER BY id DESC LIMIT 5')->fetchAll();
+        $latest = $pdo->query('SELECT * FROM products ORDER BY id DESC LIMIT 10')->fetchAll();
         $unseen = $pdo->query("SELECT * FROM products WHERE status = 'new' ORDER BY id DESC LIMIT 5")->fetchAll();
-        $c = $pdo->prepare("SELECT COUNT(*) AS t, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today,
-                            SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS unseen FROM products");
-        $c->execute([date('Y-m-d 00:00:00')]);
-        $c = $c->fetch();
-        $s = $pdo->prepare('SELECT COUNT(*) AS t, SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END) AS o,
-                            SUM(CASE WHEN stock > 0 AND stock <= ? THEN 1 ELSE 0 END) AS l FROM stock_items');
-        $s->execute([$low]);
-        $s = $s->fetch();
+        $c = $pdo->query("SELECT COUNT(*) AS unseen FROM products WHERE status = 'new'")->fetch();
         $hist = $pdo->query('SELECT id, created_at, message, item_count, (snapshot IS NOT NULL) AS can_undo FROM stock_uploads ORDER BY id DESC LIMIT 20')->fetchAll();
         json_out([
             'latest' => array_map('sub_row', $latest),
             'notify' => ['count' => (int)$c['unseen'], 'list' => array_map('sub_row', $unseen)],
-            'subs' => ['total' => (int)$c['t'], 'today' => (int)$c['today'], 'unseen' => (int)$c['unseen']],
-            'stock' => ['total' => (int)$s['t'], 'out' => (int)$s['o'], 'low' => (int)$s['l']],
             'history' => array_map(fn($h) => ['date' => nice_date($h['created_at']), 'message' => $h['message'], 'count' => (int)$h['item_count'], 'can_undo' => (bool)$h['can_undo']], $hist),
             'low_limit' => $low,
         ]);
@@ -110,25 +101,25 @@ function api(string $a, bool $post): void {
         $offset = max(0, (int)($_GET['offset'] ?? 0));
         $limit = 40;
         $where = []; $p = [];
-        // har word kisi bhi field mein mile (product, company, agency, scheme, drug, doctor, MR, mobile, image name)
+        // every word must match some field (product, company, agency, scheme, doctor, MR, mobile, image name)
         foreach (array_slice(preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $tok) {
             $where[] = '(' . implode(' OR ', array_map(fn($f) => "$f LIKE ? ESCAPE '!'", SUB_FIELDS)) . ')';
             foreach (SUB_FIELDS as $_) $p[] = like($tok);
         }
-        if (in_array($status, ['new', 'seen', 'done'], true)) { $where[] = 'status = ?'; $p[] = $status; }
+        if ($status === 'ordered') { $where[] = "status IN ('ordered','done')"; }
+        elseif (in_array($status, ['new', 'seen'], true)) { $where[] = 'status = ?'; $p[] = $status; }
         $w = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $st = $pdo->prepare("SELECT COUNT(*) FROM products$w"); $st->execute($p);
         $total = (int)$st->fetchColumn();
         $st = $pdo->prepare("SELECT * FROM products$w ORDER BY id DESC LIMIT $limit OFFSET $offset"); $st->execute($p);
         $out = ['items' => array_map('sub_row', $st->fetchAll()), 'total' => $total, 'low_limit' => $low];
-        if ($offset === 0) $out['latest'] = array_map('sub_row', $pdo->query('SELECT * FROM products ORDER BY id DESC LIMIT 5')->fetchAll());
         json_out($out);
 
     case 'sub_update':
         $need(true);
         $b = json_body(); $id = (int)($b['id'] ?? 0);
         if (isset($b['status'])) {
-            if (!in_array($b['status'], ['new', 'seen', 'done'], true)) json_out(['error' => 'Invalid status'], 422);
+            if (!in_array($b['status'], ['seen', 'ordered'], true)) json_out(['error' => 'Invalid status'], 422);
             $pdo->prepare('UPDATE products SET status = ?, updated_at = ? WHERE id = ?')->execute([$b['status'], now(), $id]);
         }
         if (isset($b['stock'])) {
@@ -140,12 +131,17 @@ function api(string $a, bool $post): void {
 
     case 'sub_delete':
         $need(true);
-        $id = (int)(json_body()['id'] ?? 0);
-        $st = $pdo->prepare('SELECT image_path FROM products WHERE id = ?'); $st->execute([$id]);
-        $img = $st->fetchColumn();
-        $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
-        if ($img && preg_match('#^uploads/[a-f0-9]{32}\.[a-z0-9]+$#', $img)) @unlink(__DIR__ . '/' . $img);
-        json_out(['ok' => true]);
+        $b = json_body();
+        $ids = isset($b['ids']) && is_array($b['ids']) ? $b['ids'] : [$b['id'] ?? 0];
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0))), 0, 200);
+        $sel = $pdo->prepare('SELECT image_path FROM products WHERE id = ?');
+        $del = $pdo->prepare('DELETE FROM products WHERE id = ?');
+        foreach ($ids as $id) {
+            $sel->execute([$id]); $img = $sel->fetchColumn();
+            $del->execute([$id]);
+            if ($img && preg_match('#^uploads/[a-f0-9]{32}\.[a-z0-9]+$#', $img)) @unlink(__DIR__ . '/' . $img);
+        }
+        json_out(['ok' => true, 'deleted' => count($ids)]);
 
     case 'seen_all':
         $need(true);
@@ -171,10 +167,10 @@ function api(string $a, bool $post): void {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="submissions-' . date('Y-m-d') . '.csv"');
         $o = fopen('php://output', 'w');
-        fwrite($o, "\xEF\xBB\xBF" . implode(',', array_map('csv_cell', ['ID', 'Date', 'Product Name', 'Company', 'Agency', 'Scheme', 'Drug', 'Doctor Name', 'MR Name', 'MR Number', 'Image Name', 'Stock', 'Status'])) . "\r\n");
+        fwrite($o, "\xEF\xBB\xBF" . implode(',', array_map('csv_cell', ['ID', 'Date', 'Product Name', 'Company', 'Agency', 'Scheme', 'Doctor Name', 'MR Name', 'MR Number', 'Image Name', 'Stock', 'Status'])) . "\r\n");
         foreach ($pdo->query('SELECT * FROM products ORDER BY id DESC') as $r) {
             fwrite($o, implode(',', array_map('csv_cell', [$r['id'], nice_date($r['created_at']), $r['product_name'], $r['company'], $r['agency'], $r['scheme'],
-                $r['drug'], $r['doctor_name'], $r['mr_name'], $r['mr_number'], $r['image_orig_name'], $r['stock_qty'], $r['status']])) . "\r\n");
+                $r['doctor_name'], $r['mr_name'], $r['mr_number'], $r['image_orig_name'], $r['stock_qty'], $r['status']])) . "\r\n");
         }
         exit;
 
@@ -323,7 +319,7 @@ $site = settings()['siteName'];
   <section class="tab" id="t-dash" hidden>
     <div class="sbox hero">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="dq" type="search" placeholder="Search product, doctor, MR, agency, drug, image name" autocomplete="off" aria-label="Search all submissions">
+      <input id="dq" type="search" placeholder="Search product, doctor, MR, agency, image name" autocomplete="off" aria-label="Search all submissions">
       <button type="button" class="sclear" id="dqClear" aria-label="Clear search" hidden>&times;</button>
     </div>
     <div id="dRes" hidden>
@@ -331,14 +327,12 @@ $site = settings()['siteName'];
       <div id="dList" class="plist grid"></div>
     </div>
     <div class="dash" id="dBlocks">
-      <div class="stats" id="stats"></div>
-      <div class="dcol">
+      <div class="dcol side">
+        <div class="stats" id="stats"></div>
         <div class="blk"><div class="bh amber"><span>Notifications</span><i class="cnt" id="nCnt">0</i></div><div class="bd" id="nBody"></div></div>
-        <div class="blk"><div class="bh yellow"><span>New Products &middot; latest 5</span><a href="#subs">View all &rarr;</a></div><div class="bd"><div class="hs" id="dLatest"></div></div></div>
       </div>
       <div class="dcol">
-        <div class="blk"><div class="bh green"><span>Stock</span><a href="#stock">Stock List &rarr;</a></div><div class="bd"><div class="tiles" id="stTiles"></div><p class="small" id="lastUp"></p></div></div>
-        <div class="blk"><div class="bh"><span>Stock upload history</span><button class="btn-s light" id="undoBtn" hidden>Undo last upload</button></div><div class="bd" id="hist"></div></div>
+        <div class="blk"><div class="bh yellow"><span>New Products &middot; latest 10</span><a href="#subs">View all &rarr;</a></div><div class="bd"><div class="hs" id="dLatest"></div></div></div>
       </div>
     </div>
   </section>
@@ -347,16 +341,17 @@ $site = settings()['siteName'];
   <section class="tab" id="t-subs" hidden>
     <div class="sbox hero">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="sq" type="search" placeholder="Search: product, doctor, MR, agency, drug, image name..." autocomplete="off" aria-label="Search submissions">
+      <input id="sq" type="search" placeholder="Search: product, doctor, MR, agency, image name..." autocomplete="off" aria-label="Search submissions">
       <button type="button" class="sclear" id="sqClear" aria-label="Clear" hidden>&times;</button>
     </div>
     <div class="chips" id="sChips">
-      <button data-s="all">All</button><button data-s="new">New</button><button data-s="seen">Seen</button><button data-s="done">Done</button>
+      <button data-s="all">All</button><button data-s="new">Unseen</button><button data-s="seen">Seen</button><button data-s="ordered">Ordered</button>
     </div>
     <div class="bar"><span id="sMeta" class="small"></span>
       <div class="bar-r"><div class="vt"><button data-v="grid" aria-label="Grid view">&#9638;</button><button data-v="list" aria-label="List view">&#9776;</button></div>
+      <button class="btn-s" id="selBtn" type="button">Select</button>
       <a class="btn-s" href="staff.php?a=csv">Excel (CSV)</a></div></div>
-    <div id="sLatestWrap" class="blk"><div class="bh yellow"><span>New Products &middot; latest 5</span></div><div class="bd"><div class="hs" id="sLatest"></div></div></div>
+    <div class="selbar" id="selBar" hidden><span id="selCnt">0 selected</span><button class="btn-s light" id="selAll" type="button">Select all shown</button><button class="b-del" id="selDel" type="button" disabled>Delete selected</button><button class="b-cancel" id="selCancel" type="button">Cancel</button></div>
     <div id="sList"></div>
     <button class="more" id="sMore" hidden>Show more</button>
   </section>
@@ -375,6 +370,7 @@ $site = settings()['siteName'];
       </label>
       <div id="upRes"></div>
     </div></div>
+    <div class="blk"><div class="bh"><span>Upload history</span><button class="btn-s light" id="undoBtn" hidden>Undo last upload</button></div><div class="bd" id="hist"></div></div>
   </section>
 
   <!-- STOCK LIST -->

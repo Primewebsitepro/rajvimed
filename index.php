@@ -11,7 +11,6 @@ $FIELDS = [
     'company'      => ['Company', 'Enter company name', 150, true, 'text'],
     'agency'       => ['Agency / Distributor', 'Enter agency or distributor name', 150, true, 'text'],
     'scheme'       => ['Scheme / Offer', 'Enter scheme or offer details', 255, false, 'text'],
-    'drug'         => ['Drug / Composition', 'Enter drug or composition', 255, true, 'text'],
     'doctor_name'  => ['Doctor Name', 'Enter doctor name', 150, false, 'text'],
     'mr_name'      => ['MR Name', 'Enter your name', 100, true, 'text'],
     'mr_number'    => ['MR Mobile Number', 'Enter mobile number', 20, true, 'tel'],
@@ -34,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         add_attempt('form');
         db()->prepare('INSERT INTO products (product_name, company, agency, scheme, drug, doctor_name, mr_name, mr_number, image_path, image_orig_name, status, created_at)
                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-            ->execute([$v['product_name'], $v['company'], $v['agency'], $v['scheme'], $v['drug'], $v['doctor_name'], $v['mr_name'], $v['mr_number'], $path, $orig, 'new', now()]);
+            ->execute([$v['product_name'], $v['company'], $v['agency'], $v['scheme'], '', $v['doctor_name'], $v['mr_name'], $v['mr_number'], $path, $orig, 'new', now()]);
 
         $lines = [];
         foreach ($FIELDS as $k => $f) $lines[] = $f[0] . ': ' . ($v[$k] !== '' ? $v[$k] : '-');
@@ -116,7 +115,7 @@ $site = $S['siteName'];
           <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
           <div class="fgrid">
           <?php foreach ($FIELDS as $k => $f): ?>
-            <div class="field<?= in_array($k, ['product_name', 'scheme', 'drug', 'mr_number'], true) ? ' wide' : '' ?>">
+            <div class="field<?= in_array($k, ['product_name', 'scheme', 'mr_number'], true) ? ' wide' : '' ?>">
               <label for="<?= $k ?>"><?= e($f[0]) ?><?= $f[3] ? '' : ' <span class="opt">(optional)</span>' ?></label>
               <input id="<?= $k ?>" name="<?= $k ?>" type="<?= $f[4] ?>" placeholder="<?= e($f[1]) ?>" maxlength="<?= $f[2] ?>"
                 value="<?= e($v[$k]) ?>"<?= $f[3] ? ' required' : '' ?><?= $f[4] === 'tel' ? ' inputmode="tel" autocomplete="tel"' : '' ?>>
