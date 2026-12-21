@@ -12,7 +12,7 @@
   function chip(a) { if (!a) return ''; var h = hue(a); return '<span class="chip" style="background:hsl(' + h + ',75%,92%);color:hsl(' + h + ',60%,26%);border-color:hsl(' + h + ',55%,72%)">' + esc(a) + '</span>'; }
   function stClass(n) { return n <= 0 ? 'out' : n <= LOW ? 'low' : 'in'; }
   function stBadge(n) { var c = stClass(n); return '<span class="st ' + c + '">' + (c === 'out' ? 'Out of stock' : (c === 'low' ? 'Low: ' : 'Stock: ') + n) + '</span>'; }
-  var STATUS = { new: 'New', seen: 'Seen', done: 'Done' };
+  var STATUS = { new: 'Unseen', seen: 'Seen', ordered: 'Ordered', done: 'Ordered' };
   function thumb(p, cls) {
     var ph = '<span class="th ph ' + (cls || '') + '" style="background:hsl(' + hue(p.agency) + ',42%,45%)">' + esc((p.product_name || '?').charAt(0).toUpperCase()) + '</span>';
     return p.image ? '<img class="th ' + (cls || '') + '" loading="lazy" src="' + esc(p.image) + '" alt="" data-ph="' + esc((p.product_name || '?').charAt(0).toUpperCase()) + '">' : ph;
@@ -60,7 +60,7 @@
     var b = document.querySelector('#tabs [data-tab="' + t + '"]'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
     if (t === 'dash') { loadDash(); if (DQ && DQ.q) dashSearch(); }
     if (t === 'subs' && !loaded.subs) { loaded.subs = 1; $('sq').value = S.q; loadSubs(false); }
-    if (t === 'upload') loadFirms().then(paintFirmPick);
+    if (t === 'upload') { loadFirms().then(paintFirmPick); loadHist(); }
     if (t === 'stock') loadStock();
     if (t === 'settings' && !loaded.settings) { loaded.settings = 1; loadSettings(); }
     window.scrollTo(0, 0);
@@ -89,16 +89,15 @@
       $('nBody').innerHTML = d.notify.count
         ? '<ul class="nl">' + d.notify.list.map(notifRow).join('') + '</ul><div class="nl-foot">' + (d.notify.count > 5 ? '<a href="#subs" data-status="new">View all ' + d.notify.count + ' &rarr;</a>' : '<span></span>') + '<button class="btn-s light" id="seenAll">Mark all as seen</button></div>'
         : '<p class="small center">No new submissions. New ones will appear here.</p>';
-      $('stats').innerHTML = [['Total submissions', d.subs.total, ''], ['Today', d.subs.today, 'g'], ['Unseen', d.subs.unseen, 'a']]
-        .map(function (s) { return '<div class="stat ' + s[2] + '"><b>' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join('');
-      var inn = d.stock.total - d.stock.low - d.stock.out;
-      $('stTiles').innerHTML = [['', d.stock.total, 'Total items'], ['in', inn, 'In stock'], ['low', d.stock.low, 'Low'], ['out', d.stock.out, 'Out']]
-        .map(function (t) { return '<a class="tile ' + t[0] + '" href="#stock" data-pf="' + t[0] + '"><b>' + t[1] + '</b><span>' + t[2] + '</span></a>'; }).join('');
-      $('lastUp').textContent = d.history.length ? 'Last upload: ' + d.history[0].date + ' (' + d.history[0].count + ' items)' : 'No stock uploaded yet. Use the "Upload Stock" tab to add a file.';
+      $('stats').innerHTML = '<div class="stat a"><b>' + d.notify.count + '</b><span>Unseen</span></div>';
       $('dLatest').innerHTML = d.latest.length ? d.latest.map(miniCard).join('') : '<p class="small">No submissions yet.</p>';
+    }).catch(fail);
+  }
+  function loadHist() {
+    return api('dash').then(function (d) {
       $('hist').innerHTML = d.history.length ? '<div class="tbl"><table><thead><tr><th>Date</th><th>Details</th><th class="num">Items</th></tr></thead><tbody>' +
         d.history.map(function (h) { return '<tr><td class="nowrap">' + esc(h.date) + '</td><td>' + esc(h.message) + '</td><td class="num">' + h.count + '</td></tr>'; }).join('') + '</tbody></table></div>'
-        : '<p class="small">No history yet.</p>';
+        : '<p class="small">No uploads yet.</p>';
       $('undoBtn').hidden = !d.history.some(function (h) { return h.can_undo; });
     }).catch(fail);
   }
@@ -111,7 +110,7 @@
     var b = this;
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really undo?'; setTimeout(function () { delete b.dataset.sure; b.textContent = 'Undo last upload'; }, 4000); return; }
     delete b.dataset.sure; b.textContent = 'Undo last upload';
-    api('stock_undo', {}).then(function (d) { toast('Previous stock restored (' + d.count + ' items)'); STK.data = null; loadDash(); }).catch(fail);
+    api('stock_undo', {}).then(function (d) { toast('Previous stock restored (' + d.count + ' items)'); STK.data = null; loadHist(); }).catch(fail);
   });
 
   // check for new submissions every 30 seconds
@@ -147,15 +146,15 @@
   $('dAll').addEventListener('click', function () { $('sq').value = DQ.q; S.q = DQ.q; S.status = 'all'; loaded.subs = 0; });
 
   /* ---------- SUBMISSIONS ---------- */
-  var S = { q: '', status: 'all', view: 'list', items: [], total: 0 };
+  var S = { q: '', status: 'all', view: 'list', items: [], total: 0, selMode: false, sel: {} };
   try { S.view = localStorage.getItem('rv_view') || 'list'; } catch (e) {}
-  var FIELD_LABEL = { scheme: 'Scheme', drug: 'Drug', doctor_name: 'Doctor', mr_name: 'MR', mr_number: 'MR No.', image_name: 'Image' };
+  var FIELD_LABEL = { scheme: 'Scheme', doctor_name: 'Doctor', mr_name: 'MR', mr_number: 'MR No.', image_name: 'Image' };
   function toks() { return S.q.toLowerCase().split(/\s+/).filter(Boolean); }
   function subCard(p, tk, view) {
     view = view || S.view;
     var lines = '';
     if (view === 'list') {
-      lines = '<span class="ln">' + hl(p.company, tk) + ' &middot; ' + hl(p.drug, tk) + '</span>' +
+      lines = '<span class="ln">' + hl(p.company, tk) + '</span>' +
         (p.doctor_name ? '<span class="ln">Doctor: ' + hl(p.doctor_name, tk) + '</span>' : '') +
         '<span class="ln">MR: ' + hl(p.mr_name, tk) + ' &middot; ' + hl(p.mr_number, tk) + '</span>' +
         (p.scheme ? '<span class="ln">Scheme: ' + hl(p.scheme, tk) + '</span>' : '') +
@@ -164,9 +163,9 @@
       // grid: show the hidden field that matched
       for (var f in FIELD_LABEL) { var v = String(p[f] || '').toLowerCase(); if (v && tk.some(function (t) { return v.indexOf(t) > -1; })) { lines = '<span class="ln">' + FIELD_LABEL[f] + ': ' + hl(p[f], tk) + '</span>'; break; } }
     }
-    return '<button class="pc ' + (p.is_new ? 'isnew ' : '') + 's-' + p.status + '" data-open="' + p.id + '">' + thumb(p) +
+    return '<button class="pc ' + (p.is_new ? 'isnew ' : '') + 's-' + p.status + (S.sel[p.id] ? ' picked' : '') + '" data-open="' + p.id + '">' + (S.selMode ? '<i class="ck" aria-hidden="true">' + (S.sel[p.id] ? '&#10003;' : '') + '</i>' : '') + thumb(p) +
       '<span class="info"><span class="nm">' + hl(p.product_name, tk) + '</span>' +
-      '<span class="tags">' + (p.is_new ? '<span class="tag">NEW</span>' : '') + '<span class="sdot ' + p.status + '">' + STATUS[p.status] + '</span></span>' +
+      '<span class="tags">' + '<span class="sdot ' + p.status + '">' + STATUS[p.status] + '</span></span>' +
       '<span>' + chip(p.agency) + '</span><span>' + stBadge(p.stock) + '</span>' + lines +
       '<span class="ln dt">' + esc(p.date) + '</span></span></button>';
   }
@@ -180,6 +179,11 @@
       : '<p class="empty">' + (S.q ? 'No matches. Try another name or spelling.' : 'No submissions yet.') + '</p>';
     $('sMore').hidden = S.items.length >= S.total;
     $('sqClear').hidden = !S.q;
+    $('selBtn').textContent = S.selMode ? 'Done' : 'Select';
+    $('selBar').hidden = !S.selMode;
+    var n = Object.keys(S.sel).length;
+    $('selCnt').textContent = n + ' selected'; $('selDel').disabled = !n;
+    if (!$('selDel').dataset.sure) $('selDel').textContent = 'Delete selected';
   }
   function loadSubs(more) {
     var qs = 'q=' + encodeURIComponent(S.q) + '&status=' + S.status + '&offset=' + (more ? S.items.length : 0), q0 = S.q;
@@ -187,8 +191,6 @@
       if (q0 !== S.q) return;
       LOW = d.low_limit; remember(d.items);
       S.items = more ? S.items.concat(d.items) : d.items; S.total = d.total;
-      if (d.latest) { remember(d.latest); $('sLatest').innerHTML = d.latest.map(miniCard).join(''); }
-      $('sLatestWrap').hidden = !!S.q || S.status !== 'all' || !d.latest || !d.latest.length;
       paintSubs();
     }).catch(fail);
   }
@@ -198,6 +200,24 @@
   $('sChips').addEventListener('click', function (e) { var b = e.target.closest('[data-s]'); if (!b) return; S.status = b.dataset.s; loadSubs(false); });
   document.querySelector('.vt').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; S.view = b.dataset.v; try { localStorage.setItem('rv_view', S.view); } catch (x) {} paintSubs(); });
   $('sMore').addEventListener('click', function () { loadSubs(true); });
+
+  /* ---------- select & delete several submissions ---------- */
+  function selReset() { S.selMode = false; S.sel = {}; var d = $('selDel'); delete d.dataset.sure; }
+  $('selBtn').addEventListener('click', function () { if (S.selMode) selReset(); else S.selMode = true; paintSubs(); });
+  $('selCancel').addEventListener('click', function () { selReset(); paintSubs(); });
+  $('selAll').addEventListener('click', function () { S.items.forEach(function (p) { S.sel[p.id] = 1; }); paintSubs(); });
+  $('selDel').addEventListener('click', function () {
+    var ids = Object.keys(S.sel).map(Number), b = this;
+    if (!ids.length) return;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really delete ' + ids.length + '?'; setTimeout(function () { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Delete selected'; } }, 4000); return; }
+    delete b.dataset.sure;
+    api('sub_delete', { ids: ids }).then(function (d) {
+      ids.forEach(function (i) { delete CACHE[i]; });
+      toast(d.deleted + ' submission' + (d.deleted === 1 ? '' : 's') + ' deleted');
+      selReset(); loadSubs(false);
+      api('dash').then(function (x) { lastUnseen = x.notify.count; setBadge(x.notify.count); }).catch(function () {});
+    }).catch(fail);
+  });
 
   /* ---------- detail sheet ---------- */
   var openId = null, delSure = false;
@@ -209,10 +229,10 @@
       '<button class="close" data-close aria-label="Close">&times;</button>' +
       (p.image ? '<a href="' + esc(p.image) + '" target="_blank" rel="noopener" class="hero-a"><img class="hero-img" src="' + esc(p.image) + '" alt="' + esc(p.product_name) + '" data-ph="' + esc(p.product_name.charAt(0).toUpperCase()) + '"></a>'
                : '<div class="ph big" style="background:hsl(' + hue(p.agency) + ',42%,45%)">' + esc(p.product_name.charAt(0).toUpperCase()) + '</div>') +
-      '<div class="in"><h2>' + esc(p.product_name) + (p.is_new ? ' <span class="tag">NEW</span>' : '') + '</h2>' +
+      '<div class="in"><h2>' + esc(p.product_name) + '</h2>' +
       '<div class="tags">' + chip(p.agency) + ' ' + stBadge(p.stock) + '</div>' +
-      '<div class="seg" role="group" aria-label="Status">' + ['new', 'seen', 'done'].map(function (s) { return '<button data-status-set="' + s + '" aria-pressed="' + (p.status === s) + '">' + STATUS[s] + '</button>'; }).join('') + '</div>' +
-      '<dl>' + row('Company', esc(p.company)) + row('Agency', esc(p.agency)) + row('Scheme', esc(p.scheme)) + row('Drug', esc(p.drug)) +
+      '<div class="seg two" role="group" aria-label="Status">' + ['seen', 'ordered'].map(function (s) { return '<button data-status-set="' + s + '" aria-pressed="' + (p.status === s) + '">' + STATUS[s] + '</button>'; }).join('') + '</div>' +
+      '<dl>' + row('Company', esc(p.company)) + row('Agency', esc(p.agency)) + row('Scheme', esc(p.scheme)) +
       row('Doctor Name', esc(p.doctor_name)) + row('MR Name', esc(p.mr_name)) + row('MR Number', '<a href="tel:' + esc(p.mr_number) + '">' + esc(p.mr_number) + '</a>') +
       row('Image name', p.image ? esc(p.image_name || '-') + ' &middot; <a href="' + esc(p.image) + '&dl=1">Download</a>' : '-') + row('Submitted', esc(p.date)) + '</dl>' +
       '<div class="se"><b>Stock quantity</b><div class="stp"><button data-step="-1" aria-label="Decrease">&minus;</button><input id="qty" type="number" min="0" inputmode="numeric" value="' + esc(keep != null ? keep : p.stock) + '" aria-label="Stock quantity"><button data-step="1" aria-label="Increase">+</button></div>' +
@@ -235,7 +255,12 @@
       api('dash').then(function (d) { lastUnseen = d.notify.count; setBadge(d.notify.count); if (!$('t-dash').hidden) loadDash(); }).catch(function () {});
     }).catch(fail);
   }
-  document.addEventListener('click', function (e) { var o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openSheet(+o.dataset.open); } });
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'); if (!o) return;
+    e.preventDefault();
+    if (S.selMode && o.closest('#sList')) { var i = +o.dataset.open; if (S.sel[i]) delete S.sel[i]; else S.sel[i] = 1; delete $('selDel').dataset.sure; return paintSubs(); }
+    openSheet(+o.dataset.open);
+  });
   $('sheet').addEventListener('click', function (e) {
     var el;
     if (e.target.closest('[data-close]')) return closeSheet();

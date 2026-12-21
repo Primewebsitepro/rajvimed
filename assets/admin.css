@@ -48,7 +48,7 @@
 .nl-foot a{font-weight:600;font-size:.9rem}
 
 /* stats + tiles */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats{display:grid;grid-template-columns:1fr;gap:10px}
 .stat{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 8px;text-align:center}
 .stat b{display:block;font-size:1.6rem;color:var(--teal-d);font-variant-numeric:tabular-nums}
 .stat span{font-size:.75rem;color:var(--mut);font-weight:600}
@@ -66,7 +66,7 @@
 .tag{display:inline-block;padding:1px 7px;border-radius:6px;font-size:.68rem;font-weight:800;background:var(--amber);color:#fff;vertical-align:middle}
 .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sdot{font-size:.7rem;font-weight:700;border-radius:99px;padding:1px 8px;background:#e5eef1;color:var(--mut)}
-.sdot.new{background:#ffe9b8;color:#7a5200}.sdot.done{background:#d6f2df;color:#17723c}
+.sdot.new{background:#ffe9b8;color:#7a5200}.sdot.ordered,.sdot.done{background:#d6f2df;color:#17723c}
 mark{background:#fff0a3;color:inherit;border-radius:3px;padding:0 1px}
 
 /* new products scroller */
@@ -164,6 +164,7 @@ th{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.03
 .panel .in{padding:14px 18px 0}
 .panel h2{margin:0 0 8px;font-size:1.25rem;color:var(--teal-d)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.seg.two{grid-template-columns:repeat(2,1fr)}
 .seg button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px;font-weight:600;color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--teal-d);border-color:var(--teal-d);color:#fff}
 .panel dl{display:grid;grid-template-columns:98px 1fr;gap:8px 10px;margin:14px 0;font-size:.92rem}
@@ -183,7 +184,21 @@ body.lock{overflow:hidden}
 /* ---- dashboard layout ---- */
 .dash{display:grid;gap:14px}
 .dcol{display:grid;gap:14px;align-content:start;min-width:0}
-.dash .stats{grid-column:1/-1}
+/* compact notifications */
+.side .stat{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:8px}
+.side .stat b{font-size:1.5rem}
+.side .bd{padding:10px 12px 12px}
+.side .nl{max-height:210px;overflow-y:auto}
+.side .nl .th{width:34px;height:34px;flex:0 0 34px;border-radius:8px}
+.side .nl button{padding:6px 8px}
+.side .nl-foot{margin-top:8px}
+/* select mode */
+.selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;position:sticky;top:64px;z-index:5}
+.selbar span{font-weight:700;margin-right:auto}
+.pc{position:relative}
+.pc .ck{position:absolute;top:8px;left:8px;z-index:2;width:24px;height:24px;border-radius:7px;border:2px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.pc.picked{outline:3px solid var(--teal-d);outline-offset:-3px}
+.pc.picked .ck{background:var(--teal-d)}
 
 /* ---- desktop ---- */
 @media (min-width:900px){
@@ -196,9 +211,8 @@ body.lock{overflow:hidden}
   .hbtn{order:5}
   .awrap{padding:22px 24px 56px}
   .tab{gap:18px}
-  .dash{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+  .dash{grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px}
   .dcol{gap:18px}
-  .stat b{font-size:2rem}
   .plist.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
   .plist.list{grid-template-columns:1fr 1fr;gap:14px}
   .nw{flex:0 0 160px}
