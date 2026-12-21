@@ -29,7 +29,7 @@ RAJVI MED PORTAL - HOW TO PUT IT ON THE SERVER (MilesWeb / cPanel)
 
 LOADING THE REAL STOCK (first time)
    The file import-data/stock-all-firms-2026-12-19.csv holds all 18,957 products of the 5 firms
-   (MD, MM, MC, MP, MH), taken from meghavi.co.in / the stock PDF.
+   (MD, MM, MC, MP, MH), taken from rajvimed.co.in / the stock PDF.
    Do NOT upload the import-data folder to the server (the stock would be downloadable).
    Instead keep it on your computer: Staff > Upload Stock > choose this CSV > check the preview > Publish.
    The file has a Firm column, so all 5 firms are loaded in one go.
