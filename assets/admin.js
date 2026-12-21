@@ -456,7 +456,7 @@
   });
 
   /* ---------- SETTINGS ---------- */
-  var SET_FIELDS = ['siteName', 'tagline', 'phone', 'address', 'gst', 'stockDisplay', 'lowStockLimit'], SET_CHECKS = ['showOutOfStock', 'publicStock', 'publicRecent'];
+  var SET_FIELDS = ['siteName', 'tagline', 'phone', 'address', 'gst', 'lowStockLimit'], SET_CHECKS = ['publicRecent'];
   function firmRow(f) {
     return '<div class="firmrow"><input class="fr-code" maxlength="6" placeholder="Code" aria-label="Firm code" value="' + esc(f.code) + '"><input class="fr-name" maxlength="60" placeholder="Firm name" aria-label="Firm name" value="' + esc(f.name) + '">' +
       '<input class="fr-color" type="color" aria-label="Firm colour" value="' + esc(f.color || '#5f7a83') + '"><button type="button" class="fr-del" aria-label="Remove firm">&times;</button></div>';

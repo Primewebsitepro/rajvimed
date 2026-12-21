@@ -63,7 +63,7 @@ $site = $S['siteName'];
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($site) ?> - Search Stock &amp; Submit Product</title>
-<meta name="description" content="<?= e($site) ?>: search medicine stock and submit new product details.">
+<meta name="description" content="<?= e($site) ?>: submit new product details.">
 <meta name="theme-color" content="#0b4a5a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://api.fontshare.com">
@@ -82,21 +82,6 @@ $site = $S['siteName'];
 </header>
 
 <main class="wrap">
-  <?php if ($S['publicStock']): ?>
-  <!-- ===== Big stock search (top of page) ===== -->
-  <section id="search" class="search-sec">
-    <div class="sbox hero">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search medicine, salt or company" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search medicines">
-      <button type="button" class="sclear" id="qClear" aria-label="Clear search" hidden>&times;</button>
-    </div>
-    <div class="chips firmbar" id="firmBar" hidden></div>
-    <div class="srow" id="srow" hidden><span id="smeta"></span><button type="button" class="pdf-btn" id="pdfBtn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>Download PDF</button></div>
-    <ul class="results" id="results"></ul>
-    <button type="button" class="more" id="more" hidden>Show more</button>
-  </section>
-  <?php endif; ?>
 
   <div class="cols">
     <!-- ===== Submit New Product ===== -->
@@ -198,7 +183,5 @@ $site = $S['siteName'];
 </footer>
 
 <script>window.MAX_IMG = <?= MAX_IMAGE_BYTES ?>;</script>
-<script src="assets/search.js?v=4"></script>
-<script src="assets/pdf.js?v=4"></script>
 <script src="assets/home.js?v=4"></script>
 </body></html>

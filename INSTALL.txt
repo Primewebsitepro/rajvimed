@@ -37,8 +37,9 @@ LOADING THE REAL STOCK (first time)
 DAILY STOCK UPDATE
    Staff > Upload Stock > pick the firm > choose that firm's .xlsx/.xls/.csv file from your billing software > check the preview > Publish.
    Only that firm's stock is replaced; the other firms keep theirs.
-   If you make a mistake: Dashboard > "Undo last upload".
-   Customers search the stock from the big search bar on the homepage.
+   If you make a mistake: Upload Stock > "Undo last upload".
+   Stock is private: it is searched only by logged-in staff (Staff > Stock List). The public homepage has no stock data.
+   MRs only see the product form (and Recent Submissions, which can be turned off in Settings).
 
 BACKUP
    Export the database regularly (cPanel > phpMyAdmin > Export) and back up the uploads/ folder.
