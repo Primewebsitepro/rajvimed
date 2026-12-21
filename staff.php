@@ -319,12 +319,13 @@ $site = settings()['siteName'];
   <section class="tab" id="t-dash" hidden>
     <div class="sbox hero">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="dq" type="search" placeholder="Search product, doctor, MR, agency, image name" autocomplete="off" aria-label="Search all submissions">
+      <input id="dq" type="search" placeholder="Search submissions and stock: product, doctor, MR, agency, salt, image name" autocomplete="off" aria-label="Search submissions and stock">
       <button type="button" class="sclear" id="dqClear" aria-label="Clear search" hidden>&times;</button>
     </div>
     <div id="dRes" hidden>
       <div class="bar"><span id="dMeta" class="small"></span><a class="btn-s" href="#subs" id="dAll">Open in Submissions</a></div>
       <div id="dList" class="plist grid"></div>
+      <div id="dStock"></div>
     </div>
     <div class="dash" id="dBlocks">
       <div class="dcol side">
@@ -360,13 +361,13 @@ $site = settings()['siteName'];
   <section class="tab" id="t-upload" hidden>
     <div class="blk"><div class="bh green"><span>Upload stock</span></div><div class="bd">
       <p class="small">Choose the stock file from your billing software (<b>.xlsx, .xls, .csv</b>). Columns are detected automatically
-        (Item Name, Generic / Salt, Company, MRP, Stock, Scheme, Location). Only the <b>selected firm's</b> stock is replaced; other firms keep their stock.
-        A file with a <b>Firm</b> column can load several firms at once. If you make a mistake, use <b>Undo</b>.</p>
+        (Item Name, Generic / Salt, Company, MRP, Stock, Scheme, Location). The new file replaces the current stock.
+        If you make a mistake, use <b>Undo last upload</b> below.</p>
       <div class="field"><label>1. This file is for</label><div class="firmpick" id="firmPick" role="radiogroup" aria-label="Firm"></div></div>
       <label class="drop" id="fDrop">
         <input type="file" id="fFile" accept=".xlsx,.xls,.csv" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>
-        <b>2. Tap to choose file</b><small>or drag &amp; drop here</small>
+        <b>Tap to choose file</b><small>or drag &amp; drop here</small>
       </label>
       <div id="upRes"></div>
     </div></div>

@@ -94,11 +94,7 @@ function json_body(): array { $d = json_decode((string)file_get_contents('php://
 
 // ---------- settings (Staff > Settings) ----------
 const DEFAULT_FIRMS = [
-    ['code' => 'MD', 'name' => 'Rajvimed Distributors', 'color' => '#1f9d57'],
-    ['code' => 'MM', 'name' => 'Rajvimed Medical',      'color' => '#d64545'],
-    ['code' => 'MC', 'name' => 'Rajvimed Chemist',      'color' => '#e8c11a'],
-    ['code' => 'MP', 'name' => 'Rajvimed Pharmacy',     'color' => '#2f6fd6'],
-    ['code' => 'MH', 'name' => 'Rajvimed Healthcare',   'color' => '#e8841a'],
+    ['code' => 'MM', 'name' => 'Rajvimed Medical', 'color' => '#d64545'],
 ];
 function firms(): array {
     $f = json_decode((string)settings()['firms'], true);
