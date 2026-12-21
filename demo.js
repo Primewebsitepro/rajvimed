@@ -1,7 +1,7 @@
 /* Demo backend for GitHub Pages: everything is kept in this browser (localStorage). */
 (function(){
 var D=864e5,K_S='rm_subs',K_T='rm_stock',K_SET='rm_set',K_H='rm_hist',F=['name','salt','company','mrp','stock','status','firm','scheme'];
-var FIRMS=[{"code": "MD", "name": "Rajvimed Distributors", "color": "#1f9d57"}, {"code": "MM", "name": "Rajvimed Medical", "color": "#d64545"}, {"code": "MC", "name": "Rajvimed Chemist", "color": "#e8c11a"}, {"code": "MP", "name": "Rajvimed Pharmacy", "color": "#2f6fd6"}, {"code": "MH", "name": "Rajvimed Healthcare", "color": "#e8841a"}];
+var FIRMS=[{"code": "MM", "name": "Rajvimed Medical", "color": "#d64545"}];
 function jget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 var SET=jget(K_SET,{siteName:'Rajvi Med',tagline:'Pharma & Medical',phone:'',address:'',gst:'',stockDisplay:'qty',lowStockLimit:10,showOutOfStock:1,publicStock:1,publicRecent:1});

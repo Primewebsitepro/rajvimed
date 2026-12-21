@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff - Rajvi Med (demo)</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap"><link rel="stylesheet" href="assets/style.css?v=20261221"><link rel="stylesheet" href="assets/admin.css?v=20261221"></head><body><div style="background:#0b4a5a;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:7px 12px">Design demo: data you enter stays in this browser only. The live site runs on PHP + MySQL.</div><header class="anav">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff - Rajvi Med (demo)</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap"><link rel="stylesheet" href="assets/style.css?v=20261222"><link rel="stylesheet" href="assets/admin.css?v=20261222"></head><body><div style="background:#0b4a5a;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:7px 12px">Design demo: data you enter stays in this browser only. The live site runs on PHP + MySQL.</div><header class="anav">
   <div class="anav-in">
     <a href="./" class="brand" target="_blank" rel="noopener" title="View website"><img src="logo.svg" alt="Rajvi Med"></a>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Staff sections">
@@ -22,12 +22,13 @@
   <section class="tab" id="t-dash" hidden>
     <div class="sbox hero">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="dq" type="search" placeholder="Search product, doctor, MR, agency, image name" autocomplete="off" aria-label="Search all submissions">
+      <input id="dq" type="search" placeholder="Search submissions and stock: product, doctor, MR, agency, salt, image name" autocomplete="off" aria-label="Search submissions and stock">
       <button type="button" class="sclear" id="dqClear" aria-label="Clear search" hidden>&times;</button>
     </div>
     <div id="dRes" hidden>
       <div class="bar"><span id="dMeta" class="small"></span><a class="btn-s" href="#subs" id="dAll">Open in Submissions</a></div>
       <div id="dList" class="plist grid"></div>
+      <div id="dStock"></div>
     </div>
     <div class="dash" id="dBlocks">
       <div class="dcol side">
@@ -63,13 +64,13 @@
   <section class="tab" id="t-upload" hidden>
     <div class="blk"><div class="bh green"><span>Upload stock</span></div><div class="bd">
       <p class="small">Choose the stock file from your billing software (<b>.xlsx, .xls, .csv</b>). Columns are detected automatically
-        (Item Name, Generic / Salt, Company, MRP, Stock, Scheme, Location). Only the <b>selected firm's</b> stock is replaced; other firms keep their stock.
-        A file with a <b>Firm</b> column can load several firms at once. If you make a mistake, use <b>Undo</b>.</p>
+        (Item Name, Generic / Salt, Company, MRP, Stock, Scheme, Location). The new file replaces the current stock.
+        If you make a mistake, use <b>Undo last upload</b> below.</p>
       <div class="field"><label>1. This file is for</label><div class="firmpick" id="firmPick" role="radiogroup" aria-label="Firm"></div></div>
       <label class="drop" id="fDrop">
         <input type="file" id="fFile" accept=".xlsx,.xls,.csv" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>
-        <b>2. Tap to choose file</b><small>or drag &amp; drop here</small>
+        <b>Tap to choose file</b><small>or drag &amp; drop here</small>
       </label>
       <div id="upRes"></div>
     </div></div>
@@ -125,4 +126,4 @@
 
 
 
-<div class="sheet" id="sheet" hidden><div class="scrim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-label="Product details" id="panel"></div></div><div class="toast" id="toast" role="status" hidden></div><script>window.ADMIN={csrf:"x",site:"Rajvi Med"};</script><script src="demo.js?v=20261221"></script><script src="assets/search.js?v=20261221"></script><script src="assets/pdf.js?v=20261221"></script><script src="assets/admin.js?v=20261221"></script></body></html>
+<div class="sheet" id="sheet" hidden><div class="scrim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-label="Product details" id="panel"></div></div><div class="toast" id="toast" role="status" hidden></div><script>window.ADMIN={csrf:"x",site:"Rajvi Med"};</script><script src="demo.js?v=20261222"></script><script src="assets/search.js?v=20261222"></script><script src="assets/pdf.js?v=20261222"></script><script src="assets/admin.js?v=20261222"></script></body></html>

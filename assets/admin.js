@@ -137,12 +137,25 @@
       if (q !== DQ.q) return;
       LOW = d.low_limit; remember(d.items);
       var tk = q.toLowerCase().split(/\s+/).filter(Boolean);
-      $('dMeta').textContent = d.total + ' result' + (d.total === 1 ? '' : 's') + ' for "' + q + '"' + (d.total > d.items.length ? ' (showing ' + d.items.length + ')' : '');
-      $('dList').innerHTML = d.items.length ? d.items.map(function (p) { return subCard(p, tk, 'grid'); }).join('') : '<p class="empty">No matches. Try another name or spelling.</p>';
+      $('dMeta').textContent = 'Submissions: ' + d.total + ' for "' + q + '"' + (d.total > d.items.length ? ' (showing ' + d.items.length + ')' : '');
+      $('dList').innerHTML = d.items.length ? d.items.map(function (p) { return subCard(p, tk, 'grid'); }).join('') : '<p class="small">No matching submissions.</p>';
+      $('dStock').innerHTML = '<h3 class="dh">Stock</h3><p class="small">Searching stock...</p>';
+      return ensureStock().then(function () {
+        if (q !== DQ.q) return;
+        var res = StockSearch.find(STK.idx, q), shown = res.slice(0, 50);
+        $('dStock').innerHTML = '<h3 class="dh">Stock <span>' + (STK.data.items.length ? res.length.toLocaleString() + ' match' + (res.length === 1 ? '' : 'es') : '') + '</span></h3>' +
+          (shown.length ? '<div class="tbl"><table><thead><tr><th>Product</th><th>Salt</th><th>Company</th><th class="num">MRP</th><th class="num">Stock</th></tr></thead><tbody>' +
+            shown.map(function (it) {
+              return '<tr><td>' + ftag(it.firm) + ' <b>' + esc(it.name) + '</b>' + (it.scheme ? '<small class="loc">Scheme: ' + esc(it.scheme) + '</small>' : '') + '</td><td>' + esc(it.salt) + '</td><td>' + esc(it.company) + '</td><td class="num">' + (it.mrp != null ? it.mrp.toFixed(2) : '') + '</td><td class="num"><span class="st ' + it.status + '">' + it.stock + '</span></td></tr>';
+            }).join('') + '</tbody></table></div>' +
+            (res.length > shown.length ? '<p class="small">Showing the first ' + shown.length + '. <a href="#stock" id="dMoreStock">Open in Stock List</a></p>' : '')
+            : '<p class="small">' + (STK.data.items.length ? 'No matching stock.' : 'No stock uploaded yet. Use the "Upload Stock" tab.') + '</p>');
+      });
     }).catch(fail);
   }
   $('dq').addEventListener('input', function () { clearTimeout(DQ.t); DQ.t = setTimeout(dashSearch, 250); $('dqClear').hidden = !this.value.trim(); });
   $('dqClear').addEventListener('click', function () { $('dq').value = ''; dashSearch(); $('dq').focus(); });
+  $('dRes').addEventListener('click', function (e) { if (e.target.id === 'dMoreStock') { $('pq').value = DQ.q; STK.data && paintStock(); } });
   $('dAll').addEventListener('click', function () { $('sq').value = DQ.q; S.q = DQ.q; S.status = 'all'; loaded.subs = 0; });
 
   /* ---------- SUBMISSIONS ---------- */
@@ -286,7 +299,7 @@
   function loadFirms() { return FIRMS.length ? Promise.resolve(FIRMS) : api('settings').then(function (d) { setFirms(d.firms); return FIRMS; }); }
   function ink(hex) { var n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1a1a1a' : '#fff'; }
   function ftag(code) {
-    var f = FIRM_BY[code]; if (!code) return '';
+    var f = FIRM_BY[code]; if (!code || FIRMS.length < 2) return '';
     var c = f ? f.color : '#5f7a83';
     return '<span class="ftag" style="background:' + esc(c) + ';color:' + ink(c) + '" title="' + esc(f ? f.name : code) + '">' + esc(code) + '</span>';
   }
@@ -300,6 +313,8 @@
   }
   function paintFirmPick() {
     if (!pickedFirm && FIRMS.length) pickedFirm = FIRMS[0].code;
+    if (!FIRM_BY[pickedFirm] && FIRMS.length) pickedFirm = FIRMS[0].code;
+    $('firmPick').parentNode.hidden = FIRMS.length < 2; // one firm only: nothing to choose
     $('firmPick').innerHTML = FIRMS.map(function (f) {
       return '<button type="button" role="radio" class="fp" data-firm="' + esc(f.code) + '" aria-checked="' + (pickedFirm === f.code) + '"><i style="background:' + esc(f.color) + '"></i>' + esc(f.name) + ' <small>' + esc(f.code) + '</small></button>';
     }).join('');
@@ -414,16 +429,20 @@
 
   /* ---------- STOCK LIST ---------- */
   var STK = { data: null, idx: null, list: [], shown: 0 }, PF = { next: null };
+  function ensureStock() {
+    if (STK.data) return Promise.resolve();
+    return api('stock').then(function (d) {
+      LOW = d.low_limit; setFirms(d.firms); STK.data = d; STK.idx = StockSearch.index(d.items);
+      var sel = $('pfirm'), cur = sel.value;
+      sel.innerHTML = '<option value="">All firms</option>' + FIRMS.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('');
+      sel.value = cur; sel.hidden = FIRMS.length < 2;
+    });
+  }
   function loadStock() {
     if (PF.next !== null) { $('pf').value = PF.next; PF.next = null; }
     if (STK.data) return paintStock();
     $('pMeta').textContent = 'Loading...';
-    api('stock').then(function (d) {
-      LOW = d.low_limit; setFirms(d.firms); STK.data = d; STK.idx = StockSearch.index(d.items);
-      var sel = $('pfirm'), cur = sel.value;
-      sel.innerHTML = '<option value="">All firms</option>' + FIRMS.map(function (f) { return '<option value="' + esc(f.code) + '">' + esc(f.name) + '</option>'; }).join('');
-      sel.value = cur; paintStock();
-    }).catch(fail);
+    ensureStock().then(function () { paintStock(); }).catch(fail);
   }
   function paintStock(more) {
     var d = STK.data; if (!d) return;
